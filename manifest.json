@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.amiradelevich.fan",
+  "name": "Fan",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": "AmirAdelevich",
+  "description": "MSI laptop fan telemetry, cooling modes, Cooler Boost and a model-specific CPU/GPU curve editor.",
+  "homepage": "https://github.com/AmirAdelevich/omarchy-fan",
+  "kinds": ["bar-widget"],
+  "entryPoints": {"barWidget": "BarWidget.qml"},
+  "barWidget": {"displayName": "Fan", "category": "System", "defaultSection": "right"}
+}
