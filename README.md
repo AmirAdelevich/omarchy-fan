@@ -11,6 +11,10 @@ expose them. It controls the cooling modes and Cooler Boost exposed by
 
 Requires Omarchy Quattro, Python 3, Polkit with a graphical authentication agent,
 and a working `msi-ec` driver for mode control. RPM uses `msi_wmi_platform`.
+Fan shows only the cooling modes advertised by the driver. Cooler Boost is
+shown when its control exists. Availability varies by MSI model, firmware and
+kernel. Missing readings appear as dashes.
+
 Check whether your driver exposes controls with
 `cat /sys/devices/platform/msi-ec/available_fan_modes`.
 

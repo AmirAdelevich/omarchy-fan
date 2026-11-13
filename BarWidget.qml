@@ -127,7 +127,7 @@ BarWidget {
                     width: parent.width
                     spacing: Style.space(4)
                     Repeater {
-                        model: ["auto", "silent", "advanced"]
+                        model: root.stats.modes || []
                         Button {
                             fontFamily: root.shellFont
                             required property string modelData
@@ -144,6 +144,7 @@ BarWidget {
                     Button {
                         fontFamily: root.shellFont
                         text: "Cooler Boost"
+                        visible: root.stats.boost === "on" || root.stats.boost === "off"
                         active: root.stats.boost === "on"
                         enabled: !root.busy && !!root.stats.mode
                         onClicked: root.act(["boost", active ? "off" : "on"])
@@ -240,7 +241,7 @@ BarWidget {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     visible: text.length > 0
-                    text: root.error || (root.stats.mode ? "" : "Драйвер msi-ec не загружен")
+                    text: root.error || (root.stats.mode ? "" : "Драйвер msi-ec не предоставляет управление")
                 }
             }
         }

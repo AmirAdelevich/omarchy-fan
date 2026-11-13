@@ -30,10 +30,25 @@ def supports_curves():
     return (optional("/sys/class/dmi/id/product_name") == "Katana 17 B12VFK"
             and optional(DRIVER / "fw_version") == "17L5EMS2.115")
 
+def available_modes():
+    return [mode for mode in (optional(DRIVER / "available_fan_modes") or "").split()
+            if mode in ("auto", "silent", "advanced")]
+
+def rpm_channels():
+    for name in sorted(glob.glob("/sys/class/hwmon/hwmon*/name")):
+        if optional(name) not in ("msi_wmi_platform", "msi_ec", "msi-ec"):
+            continue
+        channels = []
+        for index in (1, 2):
+            value = optional(Path(name).parent / f"fan{index}_input")
+            channels.append(int(value) if value and value.isascii() and value.isdecimal() else None)
+        if any(value is not None for value in channels):
+            return channels
+    return [None, None]
+
 def metrics():
-    fans = next((Path(p).parent for p in glob.glob("/sys/class/hwmon/hwmon*/name")
-                 if optional(p) == "msi_wmi_platform"), None)
-    return dict(curveSupport=supports_curves(), modes=(optional(DRIVER / "available_fan_modes") or "").split(), rpm=[optional(fans / f"fan{i}_input") if fans else None for i in (1, 2)],
+    return dict(curveSupport=supports_curves(), modes=available_modes(),
+                rpm=rpm_channels(),
                 temp=[optional(DRIVER / chip / "realtime_temperature") for chip in ("cpu", "gpu")],
                 mode=optional(DRIVER / "fan_mode"), boost=optional(DRIVER / "cooler_boost"))
 
@@ -64,8 +79,9 @@ def main():
     STATE.mkdir(mode=0o700, exist_ok=True)
     with (STATE / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        if action == "mode" and len(args) == 1 and args[0] in ("auto", "silent", "advanced") and args[0] in read(DRIVER / "available_fan_modes").split():
-            write("cooler_boost", "off")
+        if action == "mode" and len(args) == 1 and args[0] in available_modes():
+            if optional(DRIVER / "cooler_boost") == "on":
+                write("cooler_boost", "off")
             write("fan_mode", args[0])
             return metrics()
         if action == "boost" and len(args) == 1 and args[0] in ("on", "off"):
