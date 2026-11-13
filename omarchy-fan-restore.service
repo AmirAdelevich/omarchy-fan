@@ -1,0 +1,12 @@
+[Unit]
+Description=Restore the MSI Katana Fan profile
+After=systemd-modules-load.service katana-fans-driver.service
+ConditionPathExists=/var/lib/omarchy-fan/profile.json
+ConditionPathExists=/sys/devices/platform/msi-ec/fan_mode
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/omarchy-fan replay
+
+[Install]
+WantedBy=multi-user.target

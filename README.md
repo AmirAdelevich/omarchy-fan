@@ -47,9 +47,28 @@ read-only mode, this command does not change its configuration. The plugin
 does not install or replace kernel drivers. The Katana EC layout is documented
 by [GhostDeck](https://github.com/wygodad/ghostdeck/issues/125).
 
+## Restore settings at boot
+
+Fan remembers the last selected mode, Cooler Boost state and both applied
+curves. Install and enable the optional systemd service to restore them at
+boot. The MSI driver and, for curve editing, writable `ec_sys` must already
+be configured to load at boot.
+
+```bash
+sudo install -Dm644 "$HOME/.config/omarchy/plugins/io.github.amiradelevich.fan/omarchy-fan-restore.service" /etc/systemd/system/omarchy-fan-restore.service
+sudo systemctl daemon-reload
+sudo systemctl enable omarchy-fan-restore.service
+```
+
+Choose the desired mode in Fan and apply both curves once to save them.
+Mode changes preserve the saved curves. Restore original curves replaces
+the saved curves with the original tables and selects Auto.
+
 ## Remove
 
-If you applied a custom curve, use Restore in Fan before removal.
+If you applied a custom curve, use Restore in Fan before removal. If you
+enabled boot restoration, disable `omarchy-fan-restore.service` and remove
+its unit file from `/etc/systemd/system` before removing the helper.
 
 ```bash
 omarchy plugin remove io.github.amiradelevich.fan

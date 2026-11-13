@@ -70,6 +70,26 @@ def put(fd, speeds):
     if [speed for _, speed in tables(fd)] != speeds:
         raise RuntimeError("Контроллер вернул другие значения")
 
+def save_profile(profile, curves=None):
+    profile.update(mode=optional(DRIVER / "fan_mode"), boost=optional(DRIVER / "cooler_boost"))
+    if curves is not None:
+        profile["curves"] = curves
+    tmp = STATE / "profile.tmp"
+    with tmp.open("w") as stream:
+        json.dump(profile, stream)
+        stream.flush()
+        os.fsync(stream.fileno())
+    tmp.replace(STATE / "profile.json")
+
+def restore_mode(profile):
+    if profile.get("mode") not in available_modes():
+        raise RuntimeError("Saved fan mode is unavailable")
+    if optional(DRIVER / "cooler_boost") == "on":
+        write("cooler_boost", "off")
+    write("fan_mode", profile["mode"])
+    if profile.get("boost") in ("on", "off") and optional(DRIVER / "cooler_boost") is not None:
+        write("cooler_boost", profile["boost"])
+
 def main():
     action, *args = sys.argv[1:]
     if action == "metrics" and not args:
@@ -79,15 +99,25 @@ def main():
     STATE.mkdir(mode=0o700, exist_ok=True)
     with (STATE / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        saved = optional(STATE / "profile.json")
+        profile = json.loads(saved) if saved is not None else {}
+        if action == "replay" and not args:
+            if not profile:
+                return metrics()
+            if not profile.get("curves") or not supports_curves():
+                restore_mode(profile)
+                return metrics()
         if action == "mode" and len(args) == 1 and args[0] in available_modes():
             if optional(DRIVER / "cooler_boost") == "on":
                 write("cooler_boost", "off")
             write("fan_mode", args[0])
+            save_profile(profile)
             return metrics()
         if action == "boost" and len(args) == 1 and args[0] in ("on", "off"):
             write("cooler_boost", args[0])
+            save_profile(profile)
             return metrics()
-        if action not in ("read", "apply", "restore") or len(args) != (12 if action == "apply" else 0):
+        if action not in ("read", "apply", "restore", "replay") or len(args) != (12 if action == "apply" else 0):
             raise ValueError("Неизвестная операция")
         if not supports_curves():
             raise RuntimeError("Редактор кривых недоступен для этой модели или прошивки")
@@ -97,7 +127,11 @@ def main():
             backup = STATE / "original.json"
             if action == "read":
                 return dict(curves=current, backup=backup.exists())
-            if action == "restore":
+            if action == "replay":
+                if [t for t, _ in profile["curves"]] != [t for t, _ in current]:
+                    raise RuntimeError("Saved temperature thresholds do not match firmware")
+                target = [speed for _, speed in profile["curves"]]
+            elif action == "restore":
                 target = json.loads(backup.read_text())
             else:
                 values = list(map(int, args))
@@ -116,7 +150,11 @@ def main():
                 write("cooler_boost", "off")
                 write("fan_mode", "auto")
                 put(fd, target)
-                write("fan_mode", "auto" if action == "restore" else "advanced")
+                if action == "replay":
+                    restore_mode(profile)
+                else:
+                    write("fan_mode", "auto" if action == "restore" else "advanced")
+                    save_profile(profile, tables(fd))
             except Exception:
                 try:
                     put(fd, before)
