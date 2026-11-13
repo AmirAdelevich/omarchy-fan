@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "io.github.amiradelevich.fan",
-  "name": "Fan",
+  "name": "MSI Katana Fan",
   "version": "1.0.0",
   "license": "MIT",
   "author": "AmirAdelevich",
@@ -9,5 +9,5 @@
   "homepage": "https://github.com/AmirAdelevich/omarchy-fan",
   "kinds": ["bar-widget"],
   "entryPoints": {"barWidget": "BarWidget.qml"},
-  "barWidget": {"displayName": "Fan", "category": "System", "defaultSection": "right"}
+  "barWidget": {"displayName": "MSI Katana Fan", "category": "System", "defaultSection": "right"}
 }

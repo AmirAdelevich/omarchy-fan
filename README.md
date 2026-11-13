@@ -1,4 +1,4 @@
-# Fan
+# MSI Katana Fan
 
 An Omarchy Quattro bar widget for MSI laptop cooling. It displays two fan
 tachometer channels and CPU/GPU temperatures when the corresponding drivers

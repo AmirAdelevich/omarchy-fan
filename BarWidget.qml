@@ -95,7 +95,7 @@ BarWidget {
         anchors.fill: parent
         bar: root.bar
         text: "󰈐 " + root.value(root.stats.rpm[0], "") + " / " + root.value(root.stats.rpm[1], "")
-        tooltipText: "Fan · об/мин"
+        tooltipText: "MSI Katana Fan · об/мин"
         onPressed: root.opened ? root.close() : root.open()
     }
     Panel {
@@ -114,7 +114,7 @@ BarWidget {
             content: Column {
                 spacing: Style.space(8)
                 PlainText {
-                    text: "Fan"
+                    text: "MSI Katana Fan"
                     font.pixelSize: Style.font.body
                 }
                 PlainText {
