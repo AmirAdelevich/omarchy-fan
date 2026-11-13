@@ -6,6 +6,7 @@ import qs.Ui
 
 BarWidget {
     id: root
+    Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
     component PlainText: Text {
         textFormat: Text.PlainText
         color: Commons.Color.foreground
@@ -54,7 +55,7 @@ BarWidget {
             } else if (data.rpm)
                 stats = data;
         } catch (_) {
-            error = "Операция не выполнена";
+            error = "failed";
         }
     }
     function value(v, unit) {
@@ -95,7 +96,7 @@ BarWidget {
         anchors.fill: parent
         bar: root.bar
         text: "󰈐 " + root.value(root.stats.rpm[0], "") + " / " + root.value(root.stats.rpm[1], "")
-        tooltipText: "MSI Katana Fan · об/мин"
+        tooltipText: strings.t("tooltip")
         onPressed: root.opened ? root.close() : root.open()
     }
     Panel {
@@ -121,7 +122,7 @@ BarWidget {
                     text: "CPU " + root.value(root.stats.temp[0], " °C") + "   ·   GPU " + root.value(root.stats.temp[1], " °C")
                 }
                 PlainText {
-                    text: "Вентилятор 1 " + root.value(root.stats.rpm[0], " об/мин") + "   ·   Вентилятор 2 " + root.value(root.stats.rpm[1], " об/мин")
+                    text: strings.t("fan1") + root.value(root.stats.rpm[0], strings.t("rpm")) + strings.t("fan2") + root.value(root.stats.rpm[1], strings.t("rpm"))
                 }
                 Flow {
                     width: parent.width
@@ -152,7 +153,7 @@ BarWidget {
                 }
                 Button {
                     fontFamily: root.shellFont
-                    text: "Прочитать кривые CPU и GPU"
+                    text: strings.t("read")
                     visible: !!root.stats.curveSupport
                     enabled: !root.busy && !!root.stats.mode
                     onClicked: root.act(["read"])
@@ -167,7 +168,7 @@ BarWidget {
                         width: parent.width
                         spacing: Style.space(4)
                         PlainText {
-                            text: parent.index === 0 ? "Кривая CPU · скорость (%)" : "Кривая GPU · скорость (%)"
+                            text: parent.index === 0 ? strings.t("cpu") : strings.t("gpu")
                         }
                         Row {
                             width: parent.width
@@ -182,7 +183,7 @@ BarWidget {
                                     property alias input: field.text
                                     width: (parent.width - parent.spacing * 5) / 6
                                     PlainText {
-                                        text: point.index === 0 ? "Старт" : point.modelData + " °C"
+                                        text: point.index === 0 ? strings.t("start") : point.modelData + " °C"
                                     }
                                     Rectangle {
                                         width: parent.width
@@ -218,7 +219,7 @@ BarWidget {
                     visible: root.curves.length === 2
                     Button {
                         fontFamily: root.shellFont
-                        text: "Применить кривые"
+                        text: strings.t("apply")
                         enabled: !root.busy
                         onClicked: {
                             var args = ["apply"];
@@ -232,7 +233,7 @@ BarWidget {
                     }
                     Button {
                         fontFamily: root.shellFont
-                        text: "Восстановить исходные"
+                        text: strings.t("restore")
                         enabled: root.backup && !root.busy
                         onClicked: root.act(["restore"])
                     }
@@ -241,7 +242,7 @@ BarWidget {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     visible: text.length > 0
-                    text: root.error || (root.stats.mode ? "" : "Драйвер msi-ec не предоставляет управление")
+                    text: (root.error === "failed" ? strings.t("failed") : root.error) || (root.stats.mode ? "" : strings.t("unavailable"))
                 }
             }
         }
