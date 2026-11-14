@@ -4,6 +4,7 @@ import glob
 import json
 import os
 from pathlib import Path
+import subprocess
 import sys
 
 DRIVER = Path("/sys/devices/platform/msi-ec")
@@ -46,10 +47,39 @@ def rpm_channels():
             return channels
     return [None, None]
 
+def positive_temperature(value):
+    return value if value and value.isascii() and value.isdecimal() and int(value) > 0 else None
+
+def gpu_temperature():
+    temperature = positive_temperature(optional(DRIVER / "gpu/realtime_temperature"))
+    if temperature is not None or os.geteuid() == 0:
+        return temperature
+
+    # Query NVIDIA only when the discrete GPU is already awake.
+    for device in sorted(Path("/sys/bus/pci/devices").glob("*")):
+        if optional(device / "vendor") != "0x10de":
+            continue
+        if optional(device / "class") not in ("0x030000", "0x030200"):
+            continue
+        if optional(device / "power/runtime_status") != "active":
+            continue
+        try:
+            result = subprocess.run(
+                ["/usr/bin/nvidia-smi", "-i", device.name,
+                 "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits"],
+                capture_output=True, text=True, check=True, timeout=1,
+            )
+        except (OSError, subprocess.SubprocessError):
+            continue
+        temperature = positive_temperature(result.stdout.strip())
+        if temperature is not None:
+            return temperature
+    return None
+
 def metrics():
     return dict(curveSupport=supports_curves(), modes=available_modes(),
                 rpm=rpm_channels(),
-                temp=[optional(DRIVER / chip / "realtime_temperature") for chip in ("cpu", "gpu")],
+                temp=[optional(DRIVER / "cpu/realtime_temperature"), gpu_temperature()],
                 mode=optional(DRIVER / "fan_mode"), boost=optional(DRIVER / "cooler_boost"))
 
 def tables(fd):

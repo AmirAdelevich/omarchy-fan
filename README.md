@@ -15,6 +15,8 @@ Fan shows only the cooling modes advertised by the driver. Cooler Boost is
 shown when its control exists. Availability varies by MSI model, firmware and
 kernel. Missing readings appear as dashes.
 
+GPU temperature uses the MSI EC reading first. If it is missing or zero, the unprivileged widget poll can query an already-active NVIDIA GPU via `nvidia-smi`. If neither source yields a reading, the widget shows a dash.
+
 Check whether your driver exposes controls with
 `cat /sys/devices/platform/msi-ec/available_fan_modes`.
 
