@@ -27,7 +27,10 @@ BarWidget {
     // Driver, helper and ec_sys are this plugin's business: the panel offers
     // its own setup.sh instead of pointing at a README.
     readonly property string setupScript: Qt.resolvedUrl("setup.sh").toString().replace(/^file:\/\//, "")
-    readonly property bool needsSetup: stats.ecReady === false || !stats.mode
+    // The EC state is read straight from the kernel, so the button works even
+    // with an older helper still installed in /usr/local/libexec.
+    property bool ecReady: false
+    readonly property bool needsSetup: !ecReady || !stats.mode
     property string setupNote: ""
     function runSetup() {
         if (setup.running)
@@ -101,8 +104,22 @@ BarWidget {
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: if (!poll.running)
-            poll.running = true
+        onTriggered: {
+            if (!poll.running)
+                poll.running = true;
+            if (!ecCheck.running)
+                ecCheck.running = true;
+        }
+    }
+    Process {
+        id: ecCheck
+        command: ["/bin/cat", "/sys/module/ec_sys/parameters/write_support"]
+        stdout: StdioCollector {
+            onStreamFinished: root.ecReady = text.trim() === "Y"
+        }
+        stderr: StdioCollector {
+            onStreamFinished: root.ecReady = false
+        }
     }
     ShellIpc {
         target: "io.github.amiradelevich.fan"
