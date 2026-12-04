@@ -11,5 +11,9 @@
   "rpm": " RPM",
   "fan1": "Fan 1 ",
   "fan2": "   ·   Fan 2 ",
-  "tooltip": "MSI Katana Fan · RPM"
+  "tooltip": "MSI Katana Fan · RPM",
+  "setup": "Set up",
+  "setupRunning": "Setting up…",
+  "setupDone": "Done: driver, helper and ec_sys are configured.",
+  "setupFailed": "Failed: password cancelled or the install did not finish."
 }

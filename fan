@@ -76,11 +76,17 @@ def gpu_temperature():
             return temperature
     return None
 
+def ec_ready():
+    # Curve editing reads and writes the EC, which needs ec_sys with write
+    # support; the module parameter is readable without root.
+    return optional("/sys/module/ec_sys/parameters/write_support") == "Y"
+
 def metrics():
     return dict(curveSupport=supports_curves(), modes=available_modes(),
                 rpm=rpm_channels(),
                 temp=[optional(DRIVER / "cpu/realtime_temperature"), gpu_temperature()],
-                mode=optional(DRIVER / "fan_mode"), boost=optional(DRIVER / "cooler_boost"))
+                mode=optional(DRIVER / "fan_mode"), boost=optional(DRIVER / "cooler_boost"),
+                ecReady=ec_ready())
 
 def tables(fd):
     result = [[list(os.pread(fd, 6, address)) for address in pair] for pair in TABLES]
@@ -151,7 +157,11 @@ def main():
             raise ValueError("Неизвестная операция")
         if not supports_curves():
             raise RuntimeError("Редактор кривых недоступен для этой модели или прошивки")
-        fd = os.open(EC, os.O_RDONLY if action == "read" else os.O_RDWR)
+        try:
+            fd = os.open(EC, os.O_RDONLY if action == "read" else os.O_RDWR)
+        except OSError:
+            # Without ec_sys the raw errno means nothing in the panel.
+            raise RuntimeError("Нет доступа к EC: нужен модуль ec_sys с записью — нажми «Настроить»")
         try:
             current = tables(fd)
             backup = STATE / "original.json"

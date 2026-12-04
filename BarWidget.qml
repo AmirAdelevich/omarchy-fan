@@ -24,6 +24,27 @@ BarWidget {
     property string error: ""
     readonly property bool busy: control.running
     readonly property string helper: "/usr/local/libexec/omarchy-fan"
+    // Driver, helper and ec_sys are this plugin's business: the panel offers
+    // its own setup.sh instead of pointing at a README.
+    readonly property string setupScript: Qt.resolvedUrl("setup.sh").toString().replace(/^file:\/\//, "")
+    readonly property bool needsSetup: stats.ecReady === false || !stats.mode
+    property string setupNote: ""
+    function runSetup() {
+        if (setup.running)
+            return;
+        error = "";
+        setupNote = "";
+        setup.running = true;
+    }
+    Process {
+        id: setup
+        command: ["/usr/bin/pkexec", "bash", root.setupScript]
+        onExited: function(code) {
+            root.setupNote = code === 0 ? strings.t("setupDone") : strings.t("setupFailed");
+            if (!poll.running)
+                poll.running = true;
+        }
+    }
     readonly property bool opened: popup.opened
     readonly property bool popoutSwitchClosing: popup.popoutSwitchClosing
     function open() {
@@ -158,6 +179,13 @@ BarWidget {
                     enabled: !root.busy && !!root.stats.mode
                     onClicked: root.act(["read"])
                 }
+                Button {
+                    fontFamily: root.shellFont
+                    text: setup.running ? strings.t("setupRunning") : strings.t("setup")
+                    visible: root.needsSetup
+                    enabled: !setup.running
+                    onClicked: root.runSetup()
+                }
                 Repeater {
                     id: editors
                     model: root.curves
@@ -242,7 +270,7 @@ BarWidget {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     visible: text.length > 0
-                    text: (root.error === "failed" ? strings.t("failed") : root.error) || (root.stats.mode ? "" : strings.t("unavailable"))
+                    text: root.setupNote !== "" ? root.setupNote : (root.error === "failed" ? strings.t("failed") : root.error) || (root.stats.mode ? "" : strings.t("unavailable"))
                 }
             }
         }

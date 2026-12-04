@@ -11,5 +11,9 @@
   "rpm": " об/мин",
   "fan1": "Вентилятор 1 ",
   "fan2": "   ·   Вентилятор 2 ",
-  "tooltip": "MSI Katana Fan · об/мин"
+  "tooltip": "MSI Katana Fan · об/мин",
+  "setup": "Настроить",
+  "setupRunning": "Настраиваю…",
+  "setupDone": "Готово: драйвер, helper и ec_sys настроены.",
+  "setupFailed": "Не получилось: пароль отменён или установка не прошла."
 }
