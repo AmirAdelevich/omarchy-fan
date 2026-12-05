@@ -71,13 +71,16 @@ BarWidget {
             var data = JSON.parse(text);
             if (data.error)
                 error = data.error;
-            else if (data.curves) {
+            if (data.rpm)
+                stats = data;
+            // A mode change can also rewrite the EC tables (Auto/Silent drop a
+            // custom curve), so the editors must follow the helper's answer.
+            if (data.curves) {
                 if (!poll.running)
                     poll.running = true;
                 curves = data.curves;
-                backup = data.backup;
-            } else if (data.rpm)
-                stats = data;
+                backup = data.backup !== undefined ? data.backup : backup;
+            }
         } catch (_) {
             error = "failed";
         }

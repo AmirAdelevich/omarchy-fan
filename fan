@@ -117,6 +117,45 @@ def save_profile(profile, curves=None):
         os.fsync(stream.fileno())
     tmp.replace(STATE / "profile.json")
 
+
+def factory_speeds():
+    backup = STATE / "original.json"
+    if not backup.exists():
+        return None
+    try:
+        return json.loads(backup.read_text())
+    except ValueError:
+        return None
+
+
+def write_tables(speeds):
+    # Returns the tables read back from the EC, or None when the EC is not
+    # writable (ec_sys missing) — the caller still reports the mode change.
+    try:
+        fd = os.open(EC, os.O_RDWR)
+    except OSError:
+        return None
+    try:
+        put(fd, speeds)
+        return tables(fd)
+    finally:
+        os.close(fd)
+
+
+def current_speeds():
+    # Only the duty columns, so it compares directly with original.json.
+    try:
+        fd = os.open(EC, os.O_RDONLY)
+    except OSError:
+        return None
+    try:
+        return [speed for _, speed in tables(fd)]
+    except (OSError, RuntimeError):
+        return None
+    finally:
+        os.close(fd)
+
+
 def restore_mode(profile):
     if profile.get("mode") not in available_modes():
         raise RuntimeError("Saved fan mode is unavailable")
@@ -147,8 +186,20 @@ def main():
             if optional(DRIVER / "cooler_boost") == "on":
                 write("cooler_boost", "off")
             write("fan_mode", args[0])
-            save_profile(profile)
-            return metrics()
+            # Auto and Silent compute duty from the EC tables, so a curve applied
+            # earlier keeps the fans loud whatever the mode byte says. Put the
+            # factory tables back, otherwise Silent looks broken.
+            factory = factory_speeds() if args[0] != "advanced" else None
+            current = current_speeds() if factory else None
+            if not factory or current is None or current == factory:
+                save_profile(profile)
+                return metrics()
+            curves = write_tables(factory)
+            if curves is None:
+                save_profile(profile)
+                return dict(metrics(), error="Режим изменён, но кривая осталась: нет записи в EC")
+            save_profile(profile, curves)
+            return dict(metrics(), curves=curves)
         if action == "boost" and len(args) == 1 and args[0] in ("on", "off"):
             write("cooler_boost", args[0])
             save_profile(profile)

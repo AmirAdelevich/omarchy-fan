@@ -46,6 +46,13 @@ values per curve, then apply to enter Advanced. The first apply saves the
 original duty tables in `/var/lib/omarchy-fan/original.json`. Restore returns
 to those tables and selects Auto.
 
+The EC computes fan duty from those tables whatever the mode byte says, so a
+mode change alone does not drop an applied curve: Auto and Silent would keep
+the fans running exactly as the custom curve asks. Selecting Auto or Silent
+therefore writes the original tables back before switching, and Advanced leaves
+the current tables alone. That is why Silent looks broken on a machine where a
+quiet curve was never restored.
+
 The curve editor needs the kernel's `ec_sys` driver with write support and
 debugfs at `/sys/kernel/debug`. `setup.sh` loads the module with
 `write_support=1` and keeps the setting in `/etc/modprobe.d/ec_sys.conf` and
